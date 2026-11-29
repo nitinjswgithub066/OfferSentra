@@ -76,8 +76,8 @@ export class ConsentService {
 
     // Filter and sanitize each offer by its granted consent scope
     return activeConsents
-      .filter((c) => c.offer && c.offer.verificationStatus === VerificationStatus.VERIFIED)
-      .map((c) => {
+      .filter((c: any) => c.offer && c.offer.verificationStatus === VerificationStatus.VERIFIED)
+      .map((c: any) => {
         const offer = c.offer;
         const base = {
           offerId: offer.id,

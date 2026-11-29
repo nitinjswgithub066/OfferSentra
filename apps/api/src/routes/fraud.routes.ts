@@ -107,7 +107,7 @@ router.post(
       }
 
       // Action: Blacklist entity
-      await prisma.$transaction(async (tx) => {
+      await prisma.$transaction(async (tx: any) => {
         await tx.fraudReport.update({
           where: { id: reportId },
           data: { status: FraudReportStatus.UPHELD },

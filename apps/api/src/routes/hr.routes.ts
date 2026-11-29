@@ -87,7 +87,7 @@ router.post(
           ? VerificationAction.VERIFIED
           : VerificationAction.REJECTED;
 
-      const updated = await prisma.$transaction(async (tx) => {
+      const updated = await prisma.$transaction(async (tx: any) => {
         const off = await tx.offer.update({
           where: { id: offerId },
           data: { verificationStatus: status },
@@ -161,7 +161,7 @@ router.post(
       }
 
       // Create pre-verified official offer
-      const offer = await prisma.$transaction(async (tx) => {
+      const offer = await prisma.$transaction(async (tx: any) => {
         const off = await tx.offer.create({
           data: {
             candidateId: candidate.id,

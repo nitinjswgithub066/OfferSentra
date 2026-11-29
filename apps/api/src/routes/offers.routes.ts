@@ -94,7 +94,7 @@ router.post(
       );
 
       // 5. Database transaction: Create Offer, Document record, and Audit Event
-      const offer = await prisma.$transaction(async (tx) => {
+      const offer = await prisma.$transaction(async (tx: any) => {
         const newOffer = await tx.offer.create({
           data: {
             candidateId: req.user!.userId,
@@ -269,7 +269,7 @@ router.patch(
       const { employmentStatus } = req.body;
       const offerId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
 
-      const updated = await prisma.$transaction(async (tx) => {
+      const updated = await prisma.$transaction(async (tx: any) => {
         const off = await tx.offer.update({
           where: { id: offerId },
           data: { employmentStatus },
