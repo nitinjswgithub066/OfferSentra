@@ -1,4 +1,6 @@
 /** @type {import('next').NextConfig} */
+const apiUrl = process.env.API_URL || "http://localhost:5000";
+
 const nextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@offertrust/shared"],
@@ -6,11 +8,11 @@ const nextConfig = {
     return [
       {
         source: "/api",
-        destination: "http://localhost:5000/api",
+        destination: `${apiUrl}/api`,
       },
       {
         source: "/api/:path*",
-        destination: "http://localhost:5000/api/:path*",
+        destination: `${apiUrl}/api/:path*`,
       },
     ];
   },
