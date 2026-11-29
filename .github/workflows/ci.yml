@@ -1,16 +1,17 @@
-name: OfferSentra CI/CD Pipeline
+name: OfferSentra CI
 
 on:
-  push:
-    branches:
-      - '**'
   pull_request:
     branches:
-      - '**'
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
-    name: Build, Typecheck & Automated Tests
+  quality-check:
+    name: Install, Test, and Build
     runs-on: ubuntu-latest
 
     env:
@@ -22,29 +23,32 @@ jobs:
       CSRF_SECRET: "ci-dummy-csrf-secret-32-chars-long-key!"
 
     steps:
-      - name: Checkout Code Repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: 'npm'
+          node-version: "20"
+          cache: "npm"
 
-      - name: Install Monorepo Dependencies
-        run: npm install
-
-      - name: Compile Shared Types & Schemas
-        run: npm run build:shared
+      - name: Install dependencies
+        run: npm ci
 
       - name: Generate Prisma Client
         run: npm run prisma:generate
 
-      - name: Compile Express API Backend
-        run: npm run build:api
+      - name: Run lint check
+        run: npm run lint
 
-      - name: Run Automated Test Suites (Jest)
-        run: npm test
+      - name: Run TypeScript type-check
+        run: npm run type-check
 
-      - name: Compile Next.js Web Application
-        run: npm run build:web
+      - name: Run format check
+        run: npm run format:check
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build project
+        run: npm run build

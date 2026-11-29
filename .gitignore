@@ -34,6 +34,7 @@ pnpm-debug.log*
 *.log
 
 # OS & Editor
+*.tsbuildinfo
 .DS_Store
 Thumbs.db
 .vscode/
