@@ -1,0 +1,50 @@
+name: OfferSentra CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+
+jobs:
+  build-and-test:
+    name: Build, Typecheck & Automated Tests
+    runs-on: ubuntu-latest
+
+    env:
+      NODE_ENV: test
+      PORT: 5000
+      DATABASE_URL: "postgresql://dummy:dummy@localhost:5432/dummy?sslmode=disable"
+      JWT_ACCESS_SECRET: "ci-dummy-access-secret-32-chars-long-key!"
+      JWT_REFRESH_SECRET: "ci-dummy-refresh-secret-32-chars-long-key!"
+      CSRF_SECRET: "ci-dummy-csrf-secret-32-chars-long-key!"
+
+    steps:
+      - name: Checkout Code Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Monorepo Dependencies
+        run: npm install
+
+      - name: Compile Shared Types & Schemas
+        run: npm run build:shared
+
+      - name: Generate Prisma Client
+        run: npm run prisma:generate
+
+      - name: Compile Express API Backend
+        run: npm run build:api
+
+      - name: Run Automated Test Suites (Jest)
+        run: npm test
+
+      - name: Compile Next.js Web Application
+        run: npm run build:web

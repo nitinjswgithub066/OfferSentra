@@ -1,0 +1,284 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum UserRole {
+  CANDIDATE
+  HR
+  ORG_ADMIN
+  PLATFORM_ADMIN
+}
+
+enum OrgVerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum VerificationStatus {
+  PENDING
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  EXPIRED
+}
+
+enum EmploymentStatus {
+  OFFERED
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  JOINED
+}
+
+enum ConsentScope {
+  ALL
+  ROLE_AND_STATUS_ONLY
+  FULL_COMPENSATION
+}
+
+enum VerificationAction {
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  STATUS_CHANGED
+  DUPLICATE_FLAGGED
+}
+
+enum EntityType {
+  CANDIDATE
+  HR
+  ORGANIZATION
+}
+
+enum FraudReportStatus {
+  PENDING_REVIEW
+  INVESTIGATING
+  DISMISSED
+  UPHELD
+}
+
+enum AppealStatus {
+  NONE
+  SUBMITTED
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String    @map("password_hash")
+  name          String
+  role          UserRole  @default(CANDIDATE)
+  orgId         String?   @map("org_id")
+  isActive      Boolean   @default(true) @map("is_active")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  organization       Organization?       @relation(fields: [orgId], references: [id], onDelete: SetNull)
+  candidateProfile   CandidateProfile?
+  refreshTokens      RefreshToken[]
+  offers             Offer[]             @relation("CandidateOffers")
+  verificationEvents VerificationEvent[] @relation("ActorEvents")
+  fraudReportsFiled  FraudReport[]       @relation("ReporterUser")
+  blacklistDecisions BlacklistEntry[]    @relation("AdminDecisions")
+  appeals            Appeal[]            @relation("UserAppeals")
+  notifications      Notification[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique @map("token_hash")
+  userId     String   @map("user_id")
+  familyId   String   @map("family_id")
+  isRevoked  Boolean  @default(false) @map("is_revoked")
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Organization {
+  id             String                @id @default(uuid())
+  name           String
+  domain         String                @unique
+  verifiedStatus OrgVerificationStatus @default(PENDING) @map("verified_status")
+  verifiedAt     DateTime?             @map("verified_at")
+  createdAt      DateTime              @default(now()) @map("created_at")
+  updatedAt      DateTime              @updatedAt @map("updated_at")
+
+  members        User[]
+  offersIssued   Offer[]               @relation("CompanyOffers")
+  consentsReceived Consent[]           @relation("GranteeOrgConsents")
+
+  @@map("organizations")
+}
+
+model CandidateProfile {
+  id            String   @id @default(uuid())
+  userId        String   @unique @map("user_id")
+  institution   String?
+  program       String?
+  contactNumber String?  @map("contact_number")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("candidate_profiles")
+}
+
+model Offer {
+  id                 String             @id @default(uuid())
+  uniqueOfferId      String             @unique @default(uuid()) @map("unique_offer_id")
+  candidateId        String             @map("candidate_id")
+  companyId          String             @map("company_id")
+  roleTitle          String             @map("role_title")
+  ctcFixed           Decimal            @map("ctc_fixed") @db.Decimal(12, 2)
+  ctcVariable        Decimal            @default(0) @map("ctc_variable") @db.Decimal(12, 2)
+  joiningDate        String             @map("joining_date")
+  verificationStatus VerificationStatus @default(PENDING) @map("verification_status")
+  employmentStatus   EmploymentStatus   @default(OFFERED) @map("employment_status")
+  duplicateFlag      Boolean            @default(false) @map("duplicate_flag")
+  duplicateReason    String?            @map("duplicate_reason")
+  createdAt          DateTime           @default(now()) @map("created_at")
+  updatedAt          DateTime           @updatedAt @map("updated_at")
+
+  candidate          User               @relation("CandidateOffers", fields: [candidateId], references: [id], onDelete: Cascade)
+  company            Organization       @relation("CompanyOffers", fields: [companyId], references: [id], onDelete: Restrict)
+  document           OfferDocument?
+  consents           Consent[]
+  verificationEvents VerificationEvent[]
+
+  @@index([candidateId])
+  @@index([companyId])
+  @@index([verificationStatus])
+  @@map("offers")
+}
+
+model OfferDocument {
+  id              String   @id @default(uuid())
+  offerId         String   @unique @map("offer_id")
+  storageProvider String   @default("CLOUDINARY") @map("storage_provider")
+  privateFileId   String   @map("private_file_id")
+  fileName        String   @map("file_name")
+  mimeType        String   @map("mime_type")
+  fileSize        Int      @map("file_size")
+  sha256Hash      String   @map("sha256_hash")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+
+  @@index([sha256Hash])
+  @@map("offer_documents")
+}
+
+model Consent {
+  id           String       @id @default(uuid())
+  offerId      String       @map("offer_id")
+  candidateId  String       @map("candidate_id")
+  granteeOrgId String       @map("grantee_org_id")
+  scope        ConsentScope @default(ROLE_AND_STATUS_ONLY)
+  grantedAt    DateTime     @default(now()) @map("granted_at")
+  revokedAt    DateTime?    @map("revoked_at")
+
+  offer      Offer        @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  granteeOrg Organization @relation("GranteeOrgConsents", fields: [granteeOrgId], references: [id], onDelete: Cascade)
+
+  @@index([candidateId, granteeOrgId])
+  @@index([offerId])
+  @@map("consents")
+}
+
+// APPEND-ONLY AUDIT LOG
+model VerificationEvent {
+  id               String             @id @default(uuid())
+  offerId          String             @map("offer_id")
+  actorId          String             @map("actor_id")
+  action           VerificationAction
+  reason           String?
+  metadataSnapshot String?            @map("metadata_snapshot") // JSON string
+  createdAt        DateTime           @default(now()) @map("created_at")
+
+  offer Offer @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  actor User  @relation("ActorEvents", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([offerId])
+  @@map("verification_events")
+}
+
+model FraudReport {
+  id                 String            @id @default(uuid())
+  reportedEntityType EntityType        @map("reported_entity_type")
+  reportedEntityId   String            @map("reported_entity_id")
+  reporterId         String            @map("reporter_id")
+  reason             String
+  description        String
+  evidenceUrl        String?           @map("evidence_url")
+  status             FraudReportStatus @default(PENDING_REVIEW)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  reporter User @relation("ReporterUser", fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@index([reportedEntityType, reportedEntityId])
+  @@index([status])
+  @@map("fraud_reports")
+}
+
+model BlacklistEntry {
+  id          String       @id @default(uuid())
+  entityType  EntityType   @map("entity_type")
+  entityId    String       @unique @map("entity_id")
+  reason      String
+  decidedBy   String       @map("decided_by")
+  decidedAt   DateTime     @default(now()) @map("decided_at")
+  appealStatus AppealStatus @default(NONE) @map("appeal_status")
+
+  admin   User     @relation("AdminDecisions", fields: [decidedBy], references: [id], onDelete: Restrict)
+  appeals Appeal[]
+
+  @@map("blacklist_entries")
+}
+
+model Appeal {
+  id               String       @id @default(uuid())
+  blacklistEntryId String       @map("blacklist_entry_id")
+  submittedBy      String       @map("submitted_by")
+  statement        String
+  status           AppealStatus @default(SUBMITTED)
+  submittedAt      DateTime     @default(now()) @map("submitted_at")
+  reviewedAt       DateTime?    @map("reviewed_at")
+
+  blacklistEntry BlacklistEntry @relation(fields: [blacklistEntryId], references: [id], onDelete: Cascade)
+  submitter      User           @relation("UserAppeals", fields: [submittedBy], references: [id], onDelete: Restrict)
+
+  @@map("appeals")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
