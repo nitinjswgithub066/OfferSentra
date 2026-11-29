@@ -37,6 +37,14 @@ export default function LoginPage() {
         return;
       }
 
+      // Save session credentials in localStorage for instant cross-domain hydration
+      if (data.accessToken) {
+        localStorage.setItem("offertrust_token", data.accessToken);
+      }
+      if (data.user) {
+        localStorage.setItem("offertrust_user", JSON.stringify(data.user));
+      }
+
       // Route to appropriate role dashboard
       const role = data.user.role;
       if (role === "CANDIDATE") {

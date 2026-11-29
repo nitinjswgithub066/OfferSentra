@@ -48,6 +48,13 @@ export default function SignupPage() {
         return;
       }
 
+      if (data.accessToken) {
+        localStorage.setItem("offertrust_token", data.accessToken);
+      }
+      if (data.user) {
+        localStorage.setItem("offertrust_user", JSON.stringify(data.user));
+      }
+
       if (role === "CANDIDATE") {
         window.location.href = "/candidate/dashboard";
       } else if (role === "HR") {

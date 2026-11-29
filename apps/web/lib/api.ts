@@ -22,6 +22,14 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}): Pro
   const headers = new Headers(options.headers || {});
   const resolvedUrl = resolveApiUrl(url);
 
+  // Attach Bearer token from localStorage for seamless cross-domain auth
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("offertrust_token");
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+  }
+
   // For state-changing requests, attach CSRF token header from cookie
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
     let csrfToken = getCookie("offertrust_csrf");

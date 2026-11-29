@@ -100,6 +100,7 @@ router.post("/signup", validateBody(SignupSchema), async (req: Request, res: Res
 
     res.status(201).json({
       message: "Account created successfully.",
+      accessToken: tokenData.accessToken,
       user: {
         id: user.id,
         email: user.email,
@@ -142,6 +143,7 @@ router.post("/login", validateBody(LoginSchema), async (req: Request, res: Respo
 
     res.json({
       message: "Login successful.",
+      accessToken: tokenData.accessToken,
       user: {
         id: user.id,
         email: user.email,

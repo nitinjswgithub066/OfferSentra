@@ -28,18 +28,40 @@ export default function Navbar() {
       .then((data) => {
         if (data?.user) {
           setUser(data.user);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("offertrust_user", JSON.stringify(data.user));
+          }
         } else {
-          setUser(null);
+          if (typeof window !== "undefined" && !localStorage.getItem("offertrust_token")) {
+            setUser(null);
+          }
         }
       })
-      .catch(() => setUser(null));
+      .catch(() => {
+        if (typeof window !== "undefined" && !localStorage.getItem("offertrust_token")) {
+          setUser(null);
+        }
+      });
   }, []);
 
   useEffect(() => {
+    // Immediately hydrate from localStorage for zero-flicker UI
+    if (typeof window !== "undefined") {
+      const cached = localStorage.getItem("offertrust_user");
+      if (cached) {
+        try {
+          setUser(JSON.parse(cached));
+        } catch {}
+      }
+    }
     checkUserSession();
   }, [pathname, checkUserSession]);
 
   const handleLogout = async () => {
+    if (typeof window !== "undefined") {
+      localStorage.removeItem("offertrust_token");
+      localStorage.removeItem("offertrust_user");
+    }
     await fetchWithAuth("/api/auth/logout", { method: "POST" });
     setUser(null);
     window.location.href = "/";
