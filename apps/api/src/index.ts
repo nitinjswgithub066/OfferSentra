@@ -141,8 +141,12 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   });
 });
 
-const server = app.listen(ENV.PORT, () => {
-  console.log(`[OfferSentra API] Server active on port ${ENV.PORT} (${ENV.NODE_ENV})`);
-});
+let server: any;
+if (process.env.NODE_ENV !== "test" && !process.env.VERCEL) {
+  server = app.listen(ENV.PORT, () => {
+    console.log(`[OfferSentra API] Server active on port ${ENV.PORT} (${ENV.NODE_ENV})`);
+  });
+}
 
 export { app, server };
+export default app;
