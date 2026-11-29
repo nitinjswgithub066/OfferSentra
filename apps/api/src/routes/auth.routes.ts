@@ -10,18 +10,20 @@ const router = Router();
 
 // Cookie helper
 function setAuthCookies(res: Response, accessToken: string, refreshToken: string, expiresAt: Date) {
+  const isProd = ENV.IS_PROD;
+
   res.cookie(ACCESS_COOKIE_NAME, accessToken, {
     httpOnly: true,
-    secure: ENV.IS_PROD,
-    sameSite: "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     maxAge: 15 * 60 * 1000, // 15 mins
     path: "/",
   });
 
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     httpOnly: true,
-    secure: ENV.IS_PROD,
-    sameSite: "lax",
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
     expires: expiresAt,
     path: "/",
   });

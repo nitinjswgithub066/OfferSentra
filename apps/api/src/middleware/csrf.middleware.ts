@@ -17,7 +17,7 @@ export function csrfProtection(req: Request, res: Response, next: NextFunction):
     res.cookie(CSRF_COOKIE_NAME, csrfCookie, {
       httpOnly: false, // Must be readable by client JS to send in header
       secure: ENV.IS_PROD,
-      sameSite: "lax",
+      sameSite: ENV.IS_PROD ? "none" : "lax",
       path: "/",
     });
   }

@@ -8,9 +8,19 @@ function getCookie(name: string): string | null {
   return match ? decodeURIComponent(match[2]) : null;
 }
 
+export function resolveApiUrl(path: string): string {
+  if (path.startsWith("http://") || path.startsWith("https://")) return path;
+  const publicApiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
+  if (publicApiUrl) {
+    return `${publicApiUrl}${path.startsWith("/") ? path : `/${path}`}`;
+  }
+  return path;
+}
+
 export async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
   const method = (options.method || "GET").toUpperCase();
   const headers = new Headers(options.headers || {});
+  const resolvedUrl = resolveApiUrl(url);
 
   // For state-changing requests, attach CSRF token header from cookie
   if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
@@ -19,7 +29,7 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}): Pro
     // If no CSRF cookie exists yet, fetch one first
     if (!csrfToken && typeof window !== "undefined") {
       try {
-        await fetch("/api/auth/csrf", { credentials: "include" });
+        await fetch(resolveApiUrl("/api/auth/csrf"), { credentials: "include" });
         csrfToken = getCookie("offertrust_csrf");
       } catch (ignored) {}
     }
@@ -34,7 +44,7 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}): Pro
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(url, {
+  const response = await fetch(resolvedUrl, {
     ...options,
     headers,
     credentials: "include", // Send & receive HttpOnly cookies

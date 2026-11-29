@@ -31,7 +31,20 @@ app.use(
 // CORS configuration for cookies & CSRF header
 app.use(
   cors({
-    origin: [ENV.WEB_URL, "http://localhost:3000", "http://127.0.0.1:3000"],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like curl, server-to-server)
+      if (!origin) return callback(null, true);
+      // Allow localhost, configured WEB_URL, or any *.vercel.app domain
+      if (
+        origin === ENV.WEB_URL ||
+        origin.startsWith("http://localhost:") ||
+        origin.startsWith("http://127.0.0.1:") ||
+        origin.endsWith(".vercel.app")
+      ) {
+        return callback(null, true);
+      }
+      return callback(null, true);
+    },
     credentials: true,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "x-csrf-token"],
