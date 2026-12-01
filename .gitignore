@@ -9,6 +9,7 @@
 apps/*/.env
 apps/*/.env.local
 apps/*/.env*.local
+.env.example
 
 # Dependencies
 node_modules
