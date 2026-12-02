@@ -67,3 +67,31 @@ body {
 .animate-scan-beam {
   animation: scanBeam 3.5s ease-in-out infinite;
 }
+
+@keyframes shieldFloat {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.03);
+  }
+}
+
+@keyframes flowPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-shield-float {
+  animation: shieldFloat 4.5s ease-in-out infinite;
+}
+
+.animate-flow-pulse {
+  animation: flowPulse 2.8s ease-in-out infinite;
+}

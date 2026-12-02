@@ -3,12 +3,16 @@
 import { usePathname } from "next/navigation";
 
 const DARK_MARKETING_ROUTES = new Set(["/", "/about", "/contact", "/faq", "/privacy", "/terms"]);
+const AUTH_ROUTES = new Set(["/login", "/signup", "/register"]);
 
 export default function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isDarkPage = DARK_MARKETING_ROUTES.has(pathname);
 
-  if (isDarkPage) {
+  if (AUTH_ROUTES.has(pathname)) {
+    return <main className="flex-1 w-full bg-white text-slate-900">{children}</main>;
+  }
+
+  if (DARK_MARKETING_ROUTES.has(pathname)) {
     return <main className="flex-1 w-full bg-[#070B14] text-slate-100">{children}</main>;
   }
 

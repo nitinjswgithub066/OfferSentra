@@ -15,10 +15,13 @@ interface UserProfile {
   organization?: { id: string; name: string; domain: string } | null;
 }
 
+const AUTH_ROUTES = new Set(["/login", "/signup", "/register"]);
+
 export default function Navbar() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
+  const isAuthRoute = AUTH_ROUTES.has(pathname);
 
   const checkUserSession = useCallback(() => {
     fetchWithAuth("/api/auth/me")
@@ -46,6 +49,7 @@ export default function Navbar() {
   }, []);
 
   useEffect(() => {
+    if (isAuthRoute) return;
     if (typeof window !== "undefined") {
       const cached = localStorage.getItem("offertrust_user");
       if (cached) {
@@ -56,7 +60,11 @@ export default function Navbar() {
     }
     checkUserSession();
     setMobileOpen(false);
-  }, [pathname, checkUserSession]);
+  }, [pathname, isAuthRoute, checkUserSession]);
+
+  if (isAuthRoute) {
+    return null;
+  }
 
   const handleLogout = async () => {
     if (typeof window !== "undefined") {

@@ -1,15 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Mail, Phone, Github, Send, CheckCircle2, ShieldCheck, ArrowRight, ChevronDown } from "lucide-react";
 
 export default function ContactSection() {
+  const [mounted, setMounted] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [topic, setTopic] = useState("General Inquiry");
   const [message, setMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,85 +55,97 @@ export default function ContactSection() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label htmlFor="contact-name" className="block text-xs font-semibold text-slate-300">
-                  Full Name
-                </label>
-                <input
-                  id="contact-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Nitin Jaiswal"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                />
+          {!mounted ? (
+            <div className="space-y-4 animate-pulse" aria-hidden="true">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="h-16 rounded-lg bg-slate-900/70 border border-slate-800" />
+                <div className="h-16 rounded-lg bg-slate-900/70 border border-slate-800" />
+              </div>
+              <div className="h-16 rounded-lg bg-slate-900/70 border border-slate-800" />
+              <div className="h-28 rounded-lg bg-slate-900/70 border border-slate-800" />
+              <div className="h-10 w-36 rounded-lg bg-slate-800" />
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-name" className="block text-xs font-semibold text-slate-300">
+                    Full Name
+                  </label>
+                  <input
+                    id="contact-name"
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Nitin Jaiswal"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-300">
+                    Email Address
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.com"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-300">
-                  Email Address
+                <label htmlFor="contact-topic" className="block text-xs font-semibold text-slate-300">
+                  Inquiry Topic
                 </label>
-                <input
-                  id="contact-email"
-                  type="email"
+                <div className="relative">
+                  <select
+                    id="contact-topic"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="w-full appearance-none rounded-lg border border-slate-700 bg-slate-900 pl-3.5 pr-11 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  >
+                    <option value="General Inquiry">General Inquiry</option>
+                    <option value="Candidate Verification Help">Candidate Verification Help</option>
+                    <option value="HR & Organization Onboarding">HR &amp; Organization Onboarding</option>
+                    <option value="Privacy & Fraud Reporting">Privacy &amp; Fraud Reporting</option>
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                    aria-hidden="true"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-300">
+                  Message
+                </label>
+                <textarea
+                  id="contact-message"
+                  rows={4}
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.com"
-                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Write your question or feedback here..."
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-y"
                 />
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="contact-topic" className="block text-xs font-semibold text-slate-300">
-                Inquiry Topic
-              </label>
-              <div className="relative">
-                <select
-                  id="contact-topic"
-                  value={topic}
-                  onChange={(e) => setTopic(e.target.value)}
-                  className="w-full appearance-none rounded-lg border border-slate-700 bg-slate-900 pl-3.5 pr-11 py-2.5 text-sm text-white focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-                >
-                  <option value="General Inquiry">General Inquiry</option>
-                  <option value="Candidate Verification Help">Candidate Verification Help</option>
-                  <option value="HR & Organization Onboarding">HR &amp; Organization Onboarding</option>
-                  <option value="Privacy & Fraud Reporting">Privacy &amp; Fraud Reporting</option>
-                </select>
-                <ChevronDown
-                  className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-300">
-                Message
-              </label>
-              <textarea
-                id="contact-message"
-                rows={4}
-                required
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="Write your question or feedback here..."
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-y"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white transition w-full sm:w-auto"
-            >
-              <Send className="h-4 w-4" />
-              <span>Send Message</span>
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-5 py-2.5 text-sm font-semibold text-white transition w-full sm:w-auto"
+              >
+                <Send className="h-4 w-4" />
+                <span>Send Message</span>
+              </button>
+            </form>
+          )}
         </div>
 
         {/* Right Part: Contact Info & Site Overview */}

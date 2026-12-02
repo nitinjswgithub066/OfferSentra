@@ -1,7 +1,18 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ShieldCheck } from "lucide-react";
 
+const AUTH_ROUTES = new Set(["/login", "/signup", "/register"]);
+
 export default function Footer() {
+  const pathname = usePathname();
+
+  if (AUTH_ROUTES.has(pathname)) {
+    return null;
+  }
+
   return (
     <footer className="bg-[#05080F] border-t border-slate-800/80 text-slate-400">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">

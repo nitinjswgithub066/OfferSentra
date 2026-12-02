@@ -31,6 +31,9 @@ Complete specification diagrams are provided under the [`docs/`](file:///./docs)
 2. [**Entity-Relationship Diagram (ERD)**](file:///./docs/erd.md) — 12 relational models with separated `verification_status` and `employment_status`, refresh-token rotation families, and append-only audit events.
 3. [**UML Use-Case Model**](file:///./docs/use-cases.md) — Detailed actor mappings for Candidates, HR Recruiters, Platform Admins, and Automated Engines.
 4. [**Sequence & Security Workflows**](file:///./docs/workflows.md) — Step-by-step sequences for Offer Verification, Consent-Gated HR Lookup, Token Reuse Detection, and Fraud Sanctions.
+5. [**Version 1 Features**](file:///./docs/version-1/VERSION_1_FEATURES.md) — Complete feature overview for OfferSentra Version 1.
+6. [**Errors & Debugging Log**](file:///./docs/version-1/ERRORS_AND_DEBUGGING.md) — Root causes and fixes for TypeScript, CSRF, Vercel deployment, workspace, and hydration issues.
+7. [**How to Use OfferSentra (Version 1)**](file:///./HOW_TO_USE.md) — Step-by-step Version 1 usage guide by role.
 
 ---
 
