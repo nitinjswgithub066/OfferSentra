@@ -7,9 +7,63 @@
   --foreground: #0f172a;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   color: var(--foreground);
   background: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   min-height: 100vh;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes floatTilt {
+  0%,
+  100% {
+    transform: perspective(1000px) rotateY(-6deg) rotateX(3deg) translateY(0px);
+  }
+  50% {
+    transform: perspective(1000px) rotateY(4deg) rotateX(-2deg) translateY(-6px);
+  }
+}
+
+@keyframes scanBeam {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  70% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(260%);
+    opacity: 0;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-3d {
+  animation: floatTilt 8s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-scan-beam {
+  animation: scanBeam 3.5s ease-in-out infinite;
 }
