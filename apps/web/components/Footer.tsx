@@ -9,7 +9,7 @@ const AUTH_ROUTES = new Set(["/login", "/signup", "/register"]);
 export default function Footer() {
   const pathname = usePathname();
 
-  if (AUTH_ROUTES.has(pathname)) {
+  if (AUTH_ROUTES.has(pathname) || pathname.startsWith("/candidate")) {
     return null;
   }
 

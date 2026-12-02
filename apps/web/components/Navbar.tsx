@@ -21,7 +21,7 @@ export default function Navbar() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
-  const isAuthRoute = AUTH_ROUTES.has(pathname);
+  const isAuthRoute = AUTH_ROUTES.has(pathname) || pathname.startsWith("/candidate");
 
   const checkUserSession = useCallback(() => {
     fetchWithAuth("/api/auth/me")

@@ -8,6 +8,10 @@ const AUTH_ROUTES = new Set(["/login", "/signup", "/register"]);
 export default function MainShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
+  if (pathname.startsWith("/candidate")) {
+    return <div className="flex-1 w-full bg-slate-50 text-slate-900">{children}</div>;
+  }
+
   if (AUTH_ROUTES.has(pathname)) {
     return <main className="flex-1 w-full bg-white text-slate-900">{children}</main>;
   }

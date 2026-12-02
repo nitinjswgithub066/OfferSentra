@@ -18,6 +18,17 @@ router.get("/", async (_req: Request, res: Response): Promise<void> => {
         name: true,
         domain: true,
         verifiedStatus: true,
+        members: {
+          where: {
+            role: { in: [UserRole.HR, UserRole.ORG_ADMIN] },
+            isActive: true,
+          },
+          select: {
+            id: true,
+            name: true,
+            role: true,
+          },
+        },
       },
       orderBy: { name: "asc" },
     });

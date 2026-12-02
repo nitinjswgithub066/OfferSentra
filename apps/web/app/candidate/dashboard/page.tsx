@@ -1,387 +1,387 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { fetchWithAuth } from "@/lib/api";
-import { formatCurrency } from "@/lib/utils";
 import {
-  FileText,
-  Upload,
-  CheckCircle,
+  Briefcase,
+  CheckCircle2,
   Clock,
-  XCircle,
+  LifeBuoy,
+  Upload,
+  ShieldCheck,
+  ArrowRight,
   AlertTriangle,
-  Lock,
-  ExternalLink,
-  Shield,
+  Eye,
 } from "lucide-react";
+import PageHeader from "@/components/dashboard/PageHeader";
+import StatCard from "@/components/dashboard/StatCard";
+import StatusBadge from "@/components/dashboard/StatusBadge";
+import LoadingState from "@/components/dashboard/LoadingState";
+import ErrorState from "@/components/dashboard/ErrorState";
+import EmptyState from "@/components/dashboard/EmptyState";
+import ActivityTimeline, { TimelineEntry } from "@/components/dashboard/ActivityTimeline";
+import {
+  DashboardFloatingOffer3D,
+  OfferActivityAreaChart,
+  OfferStatusDonutChart,
+} from "@/components/dashboard/CandidateVisuals";
+import { CandidateUser, OfferItem } from "@/lib/candidateTypes";
+import {
+  getCandidateMe,
+  getCandidateOffers,
+  getDemoTickets,
+} from "@/lib/candidateService";
 
-interface OfferItem {
-  id: string;
-  uniqueOfferId: string;
-  roleTitle: string;
-  ctcFixed: number;
-  ctcVariable: number;
-  joiningDate: string;
-  verificationStatus: "PENDING" | "UNDER_REVIEW" | "VERIFIED" | "REJECTED" | "EXPIRED";
-  employmentStatus: "OFFERED" | "ACCEPTED" | "DECLINED" | "WITHDRAWN" | "JOINED";
-  duplicateFlag: boolean;
-  duplicateReason?: string | null;
-  company: {
-    id: string;
-    name: string;
-    domain: string;
-    verifiedStatus: string;
-  };
-  consents: Array<{
-    id: string;
-    scope: string;
-    grantedAt: string;
-    granteeOrg: { id: string; name: string };
-  }>;
-}
-
-interface OrgItem {
-  id: string;
-  name: string;
-  domain: string;
-}
-
-export default function CandidateDashboard() {
+export default function CandidateDashboardOverviewPage() {
+  const [user, setUser] = useState<CandidateUser | null>(null);
   const [offers, setOffers] = useState<OfferItem[]>([]);
-  const [orgs, setOrgs] = useState<OrgItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeConsentOffer, setActiveConsentOffer] = useState<OfferItem | null>(null);
-  const [selectedOrgId, setSelectedOrgId] = useState("");
-  const [selectedScope, setSelectedScope] = useState("ROLE_AND_STATUS_ONLY");
-  const [consentError, setConsentError] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
-  const loadData = async () => {
+  const loadDashboard = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      const [offersRes, orgsRes] = await Promise.all([
-        fetchWithAuth("/api/offers"),
-        fetchWithAuth("/api/organizations"),
+      const [meData, offersData] = await Promise.all([
+        getCandidateMe(),
+        getCandidateOffers(),
       ]);
-
-      if (offersRes.ok) {
-        const data = await offersRes.json();
-        setOffers(data.offers || []);
-      }
-      if (orgsRes.ok) {
-        const data = await orgsRes.json();
-        setOrgs(data.organizations || []);
-      }
-    } catch (e) {
-      console.error(e);
+      setUser(meData);
+      setOffers(offersData);
+    } catch (err: any) {
+      setError(err.message || "Unable to load your candidate dashboard.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    loadDashboard();
   }, []);
 
-  const handleStatusChange = async (offerId: string, newStatus: string) => {
-    await fetchWithAuth(`/api/offers/${offerId}/employment-status`, {
-      method: "PATCH",
-      body: JSON.stringify({ employmentStatus: newStatus }),
-    });
-    loadData();
-  };
+  const demoTickets = useMemo(() => getDemoTickets(), []);
+  const openTicketsCount = demoTickets.filter(
+    (t) => !["Resolved", "Closed"].includes(t.status)
+  ).length;
 
-  const handleViewDoc = async (offerId: string) => {
-    const res = await fetchWithAuth(`/api/offers/${offerId}/document-url`);
-    if (res.ok) {
-      const data = await res.json();
-      window.open(data.url, "_blank");
-    } else {
-      alert("Failed to generate private view link.");
+  const stats = useMemo(() => {
+    const totalOffers = offers.length;
+    const verifiedOffers = offers.filter((o) => o.verificationStatus === "VERIFIED").length;
+    const pendingVerification = offers.filter(
+      (o) => o.verificationStatus === "PENDING" || o.verificationStatus === "UNDER_REVIEW"
+    ).length;
+    return { totalOffers, verifiedOffers, pendingVerification };
+  }, [offers]);
+
+  const verificationProgressPct = useMemo(() => {
+    if (offers.length === 0) return 0;
+    const completed = offers.filter(
+      (o) => o.verificationStatus === "VERIFIED" || o.verificationStatus === "REJECTED"
+    ).length;
+    return Math.round((completed / offers.length) * 100);
+  }, [offers]);
+
+  const recentActivity: TimelineEntry[] = useMemo(() => {
+    const offerEvents: TimelineEntry[] = offers.flatMap((off) =>
+      (off.verificationEvents || []).map((ev) => ({
+        id: ev.id,
+        title: `${off.company.name} — ${ev.action.replace(/_/g, " ")}`,
+        description: ev.reason || `${off.roleTitle} verification activity updated.`,
+        timestamp: ev.createdAt,
+        actor: ev.actor ? `${ev.actor.name} (${ev.actor.role})` : undefined,
+        actionType: ev.action,
+      }))
+    );
+
+    const ticketEvents: TimelineEntry[] = demoTickets.slice(0, 2).map((t) => ({
+      id: `demo-tkt-act-${t.id}`,
+      title: `Support Ticket (Demo): ${t.demoReference}`,
+      description: `${t.subject} · Status: ${t.status}`,
+      timestamp: t.updatedAt,
+      actor: t.assignedTeam,
+      actionType: "CONSENT",
+    }));
+
+    return [...offerEvents, ...ticketEvents]
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, 6);
+  }, [offers, demoTickets]);
+
+  const pendingActions = useMemo(() => {
+    const items: Array<{ id: string; title: string; detail: string; href: string; tone: "amber" | "blue" }> = [];
+
+    for (const off of offers) {
+      if (off.duplicateFlag && off.verificationStatus === "PENDING") {
+        items.push({
+          id: `dup-${off.id}`,
+          title: `Duplicate review pending: ${off.company.name}`,
+          detail: off.duplicateReason || "Flagged for HR screening review.",
+          href: "/candidate/verification",
+          tone: "amber",
+        });
+      }
+      if (off.verificationStatus === "VERIFIED" && (off.consents?.length || 0) === 0) {
+        items.push({
+          id: `consent-${off.id}`,
+          title: `No active consent on verified offer (${off.company.name})`,
+          detail: "Grant access in Consent Center if a prospective recruiter needs verification.",
+          href: "/candidate/consent",
+          tone: "blue",
+        });
+      }
     }
-  };
 
-  const handleGrantConsent = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeConsentOffer || !selectedOrgId) return;
-
-    setConsentError("");
-    const res = await fetchWithAuth(`/api/offers/${activeConsentOffer.id}/consent`, {
-      method: "POST",
-      body: JSON.stringify({
-        granteeOrgId: selectedOrgId,
-        scope: selectedScope,
-      }),
-    });
-
-    if (res.ok) {
-      setActiveConsentOffer(null);
-      setSelectedOrgId("");
-      loadData();
-    } else {
-      const data = await res.json();
-      setConsentError(data.message || "Failed to grant consent.");
+    for (const t of demoTickets) {
+      if (t.status === "Waiting for Candidate" || t.status === "In Progress") {
+        items.push({
+          id: `tkt-${t.id}`,
+          title: `Ticket awaiting review: ${t.demoReference} (Demo)`,
+          detail: t.subject,
+          href: `/candidate/tickets/${t.id}`,
+          tone: "blue",
+        });
+      }
     }
-  };
 
-  const handleRevokeConsent = async (consentId: string) => {
-    await fetchWithAuth(`/api/offers/consent/${consentId}`, { method: "DELETE" });
-    loadData();
-  };
+    return items.slice(0, 4);
+  }, [offers, demoTickets]);
+
+  if (loading) {
+    return <LoadingState label="Loading candidate overview..." />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} onRetry={loadDashboard} />;
+  }
+
+  const candidateFirstName = user?.name || "Candidate";
 
   return (
-    <div className="space-y-8">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Candidate Offer Portal</h1>
-          <p className="text-sm text-slate-500">
-            Manage your recruitment offers, privacy consent gates, and authenticity status.
-          </p>
-        </div>
-        <Link
-          href="/candidate/offers/upload"
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm shadow-sm transition"
-        >
-          <Upload className="h-4 w-4" />
-          <span>Upload Offer Letter</span>
-        </Link>
+    <div className="space-y-6">
+      <PageHeader
+        title={`Welcome back, ${candidateFirstName}`}
+        description="Manage your offers, track verification progress, and control your recruitment information."
+        actions={
+          <>
+            <Link
+              href="/candidate/consent"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 transition"
+            >
+              <ShieldCheck className="h-4 w-4 text-blue-600" />
+              <span>Manage Consent</span>
+            </Link>
+            <Link
+              href="/candidate/offers/upload"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition"
+            >
+              <Upload className="h-4 w-4" />
+              <span>Upload New Offer</span>
+            </Link>
+          </>
+        }
+      />
+
+      {/* 4 Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Offers"
+          value={stats.totalOffers}
+          subtitle="Uploaded or company-issued"
+          icon={Briefcase}
+          tone="blue"
+        />
+        <StatCard
+          title="Verified Offers"
+          value={stats.verifiedOffers}
+          subtitle="Confirmed by company HR"
+          icon={CheckCircle2}
+          tone="emerald"
+        />
+        <StatCard
+          title="Pending Verification"
+          value={stats.pendingVerification}
+          subtitle="In screening or HR queue"
+          icon={Clock}
+          tone="amber"
+        />
+        <StatCard
+          title="Open Support Tickets"
+          value={openTicketsCount}
+          subtitle="Client preview tracker"
+          icon={LifeBuoy}
+          tone="slate"
+          badge="Demo"
+        />
       </div>
 
-      {/* Offers Listing */}
-      {loading ? (
-        <div className="py-12 text-center text-slate-400 text-sm">Loading your offer records...</div>
-      ) : offers.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center space-y-4">
-          <FileText className="h-12 w-12 text-slate-300 mx-auto" />
-          <h2 className="text-lg font-semibold text-slate-800">No offers uploaded yet</h2>
-          <p className="text-sm text-slate-500 max-w-sm mx-auto">
-            Upload your official offer letter to initiate verification with the hiring company.
-          </p>
-          <Link
-            href="/candidate/offers/upload"
-            className="inline-flex items-center gap-2 bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-indigo-700"
-          >
-            Upload Now
-          </Link>
+      {/* Interactive Analytics + 3D Verification Journey */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-5">
+          <OfferStatusDonutChart offers={offers} />
         </div>
-      ) : (
-        <div className="space-y-4">
-          {offers.map((offer) => (
-            <div
-              key={offer.id}
-              className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4 hover:border-slate-300 transition"
-            >
-              {/* Duplicate Detection Warning Banner */}
-              {offer.duplicateFlag && (
-                <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 text-amber-800 p-3.5 rounded-lg text-xs">
-                  <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
-                  <div>
-                    <span className="font-bold">Duplicate Match Flagged: </span>
-                    <span>{offer.duplicateReason}</span>
-                    <span className="block text-slate-600 mt-0.5">
-                      This offer has been sent to company HR for verification and duplicate resolution.
-                    </span>
-                  </div>
-                </div>
-              )}
+        <div className="lg:col-span-7">
+          <OfferActivityAreaChart offers={offers} />
+        </div>
+      </div>
 
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-lg text-slate-900">{offer.company.name}</span>
-                    {offer.company.verifiedStatus === "VERIFIED" && (
-                      <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                        <CheckCircle className="h-3 w-3" /> Verified Org
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-sm text-slate-600 font-medium">{offer.roleTitle}</p>
-                  <p className="text-xs text-slate-400">Offer ID: #{offer.uniqueOfferId.substring(0, 8)}</p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Verification Status Badge */}
-                  <div className="text-left sm:text-right">
-                    <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">
-                      Verification
-                    </span>
-                    {offer.verificationStatus === "VERIFIED" ? (
-                      <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full text-xs">
-                        <CheckCircle className="h-3.5 w-3.5" /> Verified
-                      </span>
-                    ) : offer.verificationStatus === "REJECTED" ? (
-                      <span className="inline-flex items-center gap-1 bg-rose-100 text-rose-800 font-bold px-2.5 py-1 rounded-full text-xs">
-                        <XCircle className="h-3.5 w-3.5" /> Rejected
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-800 font-bold px-2.5 py-1 rounded-full text-xs">
-                        <Clock className="h-3.5 w-3.5" /> Pending Verification
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Employment Status Selector */}
-                  <div>
-                    <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">
-                      Employment
-                    </span>
-                    <select
-                      value={offer.employmentStatus}
-                      onChange={(e) => handleStatusChange(offer.id, e.target.value)}
-                      className="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                    >
-                      <option value="OFFERED">Offered</option>
-                      <option value="ACCEPTED">Accepted</option>
-                      <option value="DECLINED">Declined</option>
-                      <option value="WITHDRAWN">Withdrawn</option>
-                      <option value="JOINED">Joined</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Offer Details Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 py-3 border-y border-slate-100 text-xs">
-                <div>
-                  <span className="text-slate-400 block">Fixed CTC</span>
-                  <span className="font-bold text-slate-800 text-sm">{formatCurrency(offer.ctcFixed)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Variable CTC</span>
-                  <span className="font-bold text-slate-800 text-sm">{formatCurrency(offer.ctcVariable)}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 block">Joining Date</span>
-                  <span className="font-medium text-slate-700 text-sm">{offer.joiningDate}</span>
-                </div>
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    onClick={() => handleViewDoc(offer.id)}
-                    className="inline-flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-semibold p-1.5 rounded-lg hover:bg-indigo-50 transition"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" /> Preview Document
-                  </button>
-                </div>
-              </div>
-
-              {/* Consent Management Section */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-700 flex items-center gap-1">
-                    <Shield className="h-3.5 w-3.5 text-indigo-600" />
-                    Consent Gates (Who can view this offer)
-                  </span>
-                  <button
-                    onClick={() => setActiveConsentOffer(offer)}
-                    className="text-xs text-indigo-600 hover:underline font-semibold"
-                  >
-                    + Grant New Company Access
-                  </button>
-                </div>
-
-                {offer.consents.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic">
-                    No active consents. Prospective employers cannot see this offer during background queries.
-                  </p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {offer.consents.map((c) => (
-                      <span
-                        key={c.id}
-                        className="inline-flex items-center gap-2 bg-slate-100 border border-slate-200 text-slate-700 px-3 py-1 rounded-full text-xs font-medium"
-                      >
-                        <Lock className="h-3 w-3 text-slate-400" />
-                        <span>{c.granteeOrg.name}</span>
-                        <span className="text-[10px] bg-slate-200 text-slate-600 px-1 rounded">
-                          {c.scope === "ROLE_AND_STATUS_ONLY" ? "Role Only" : "Full CTC"}
-                        </span>
-                        <button
-                          onClick={() => handleRevokeConsent(c.id)}
-                          className="text-slate-400 hover:text-red-600 font-bold ml-1"
-                          title="Revoke access"
-                        >
-                          ×
-                        </button>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+      {/* Verification Journey Progress + 3D Floating Offer */}
+      <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div className="md:col-span-8 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Offer Verification Progress</h2>
+              <p className="text-xs text-slate-500">
+                Tracks completed HR verification decisions across your submitted offers.
+              </p>
             </div>
-          ))}
-        </div>
-      )}
-
-      {/* Grant Consent Modal */}
-      {activeConsentOffer && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-            <h3 className="font-bold text-lg text-slate-900">
-              Grant Consent for {activeConsentOffer.company.name} Offer
-            </h3>
-            <p className="text-xs text-slate-500">
-              Select which organization is authorized to verify that you hold this offer during their recruitment process.
-            </p>
-
-            {consentError && (
-              <div className="bg-rose-50 text-rose-700 text-xs p-2.5 rounded-lg">{consentError}</div>
-            )}
-
-            <form onSubmit={handleGrantConsent} className="space-y-4">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Authorized Company</label>
-                <select
-                  required
-                  value={selectedOrgId}
-                  onChange={(e) => setSelectedOrgId(e.target.value)}
-                  className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="">Select a company...</option>
-                  {orgs
-                    .filter((o) => o.id !== activeConsentOffer.company.id)
-                    .map((org) => (
-                      <option key={org.id} value={org.id}>
-                        {org.name} ({org.domain})
-                      </option>
-                    ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Sharing Scope</label>
-                <select
-                  value={selectedScope}
-                  onChange={(e) => setSelectedScope(e.target.value)}
-                  className="w-full text-xs p-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="ROLE_AND_STATUS_ONLY">
-                    Role & Status Only (Strictly hides salary numbers)
-                  </option>
-                  <option value="FULL_COMPENSATION">
-                    Full Compensation (Permits company to view CTC numbers)
-                  </option>
-                </select>
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveConsentOffer(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm"
-                >
-                  Authorize Access
-                </button>
-              </div>
-            </form>
+            <span className="text-sm font-extrabold text-blue-600 tabular-nums">
+              {verificationProgressPct}%
+            </span>
+          </div>
+          <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-500"
+              style={{ width: `${verificationProgressPct}%` }}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link
+              href="/candidate/offers/upload"
+              className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition"
+            >
+              Upload New Offer
+            </Link>
+            <Link
+              href="/candidate/offers"
+              className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition"
+            >
+              View My Offers
+            </Link>
+            <Link
+              href="/candidate/consent"
+              className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition"
+            >
+              Manage Consent
+            </Link>
+            <Link
+              href="/candidate/tickets/new"
+              className="rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition"
+            >
+              Create Support Ticket
+            </Link>
           </div>
         </div>
-      )}
+        <div className="md:col-span-4">
+          <DashboardFloatingOffer3D />
+        </div>
+      </div>
+
+      {/* Bottom Columns: Recent Offers, Recent Activity & Pending Actions */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Recent Offers */}
+        <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900">Recent Offers</h2>
+            <Link
+              href="/candidate/offers"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
+            >
+              <span>View all</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          {offers.length === 0 ? (
+            <EmptyState
+              title="No offers uploaded yet"
+              description="Upload your recruitment offer letter to begin SHA-256 screening and company verification."
+              illustration={<DashboardFloatingOffer3D />}
+              action={
+                <Link
+                  href="/candidate/offers/upload"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-xs font-semibold text-white"
+                >
+                  <Upload className="h-3.5 w-3.5" /> Upload Offer
+                </Link>
+              }
+            />
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {offers.slice(0, 5).map((offer) => (
+                <div
+                  key={offer.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{offer.company.name}</p>
+                    <p className="text-xs text-slate-600">
+                      {offer.roleTitle} · Submitted {new Date(offer.createdAt).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    <StatusBadge status={offer.verificationStatus} />
+                    <Link
+                      href="/candidate/offers"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700"
+                    >
+                      <Eye className="h-3 w-3" /> Details
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Side: Pending Actions + Recent Activity */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+            <h2 className="text-sm font-bold text-slate-900">Pending Actions</h2>
+            {pendingActions.length === 0 ? (
+              <p className="text-xs text-slate-400 py-3">
+                No urgent items waiting on your action.
+              </p>
+            ) : (
+              <div className="space-y-2.5">
+                {pendingActions.map((act) => (
+                  <Link
+                    key={act.id}
+                    href={act.href}
+                    className={`block rounded-lg border p-3 text-xs transition ${
+                      act.tone === "amber"
+                        ? "border-amber-200 bg-amber-50/70 hover:bg-amber-50"
+                        : "border-blue-100 bg-blue-50/50 hover:bg-blue-50"
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                      <AlertTriangle
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          act.tone === "amber" ? "text-amber-600" : "text-blue-600"
+                        }`}
+                      />
+                      <span>{act.title}</span>
+                    </div>
+                    <p className="mt-1 text-slate-600">{act.detail}</p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">Recent Activity</h2>
+              <Link
+                href="/candidate/verification"
+                className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+              >
+                Timeline
+              </Link>
+            </div>
+            <ActivityTimeline items={recentActivity} />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
